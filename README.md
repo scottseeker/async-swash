@@ -9,12 +9,14 @@ There are eight characters: Vex, Rook, Sable, Gristle, Ion, Calyx, Orin and Kest
 - `swash/` – the game, deployed as it is. No build step
   - `js/engine.js` – the rules. No drawing in it, and its whole state is plain JSON. It can also drop blocks sent by a rival, which no mode uses now
   - `js/school.js` – the Chain School lessons, each with a solution
-  - `js/art.js` – the tiles, the characters and their worlds, all drawn in code
+  - `js/models.js` – the characters and blocks as voxels, built in code
+  - `js/voxel.js` – a small WebGL2 renderer for them: cel shading and ink outlines. Block fronts sit exactly on the flat grid, so touch does not depend on the 3D
+  - `js/art.js` – the worlds behind them, and flat versions of the characters and blocks for phones without WebGL2
   - `js/sound.js` – the effects, shouts and music, all made in code
   - `js/game.js` – touch, modes, character select, menus and drawing
 - `tools/check.js` – solves every lesson and looks for broken boards. Runs before each deploy
 
-To add a character: a drawing in `WHO`, colours in `WORLD` and scenery in `PROP` (`art.js`), a line each in `SIG`, `VOICE` and `THEME` (`sound.js`), and a name and one line in `CAST` (`game.js`).
+To add a character: a model in `CAST` (`models.js`), a flat drawing in `WHO`, colours in `WORLD` and scenery in `PROP` (`art.js`), a line each in `SIG`, `VOICE` and `THEME` (`sound.js`), and a name and one line in `CAST` (`game.js`).
 
 Records are kept in the player's browser only.
 
