@@ -32,6 +32,13 @@ jobs:
       - name: Check the game
         run: node tools/check.js
 
+      # The domain tells browsers to keep scripts for four hours, whatever _headers says. A new address for every
+      # release means a returning player can never get the new page with old scripts, which stops the game loading.
+      - name: Give this release its own script addresses
+        run: |
+          sed -i -E "s|(src=\"js/[a-z]+\.js)\"|\1?v=${GITHUB_SHA::7}\"|" swash/index.html
+          test "$(grep -c "js?v=${GITHUB_SHA::7}" swash/index.html)" = "$(ls swash/js/*.js | wc -l)"
+
       - name: Check secrets are set
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then

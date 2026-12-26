@@ -5,6 +5,7 @@ const Sound = (() => {
   let ac, out, mus, fx, buf, timer = 0, now = null, next = 0, pos = 0, rush = 0, last = {};
   const MUS = .3, FX = 2.2, on = { fx: true, mus: true }, hz = m => 440 * 2 ** ((m - 69) / 12);
   const note = i => SONGS[now?.song || 'neon'].pent[i % 5] + 12 * Math.floor(i / 5) + (now?.key || 0);
+  const low = i => note(i) - (note(0) > 64 ? 12 : 0); // the same notes for matches, kept out of the shrill end whatever key the tune is in
 
   function wake() {
     if (!ac) {
@@ -42,6 +43,10 @@ const Sound = (() => {
   // ---- Shouts: a breath, then a buzz through two mouth-shaped filters ----
   const VOWEL = { a: [760, 1220], o: [480, 880], e: [540, 1800], u: [340, 760] };
   const VOICE = { vex: { f: 232, v: 'a' }, rook: { f: 98, v: 'o', q: 8 }, sable: { f: 124, v: 'a', rough: 31 }, gristle: { f: 68, v: 'o', rough: 24, loud: 1.5 }, ion: { f: 110, v: 'e', wave: 'square', flat: 1, loud: .7 }, calyx: { f: 208, v: 'e', rough: 42, air: 1 }, orin: { f: 116, v: 'u', q: 9, loud: 1.4, flat: 1 }, kestrel: { f: 150, v: 'a', loud: 1.1 } };
+  const CALL = { // what each of them says to a combo: [when, how high, how long, how hard]
+    vex: [[0, 0, .1, .7], [.13, 4, .26, 1]], rook: [[0, 0, .1, .8], [.14, -2, .32, 1]], sable: [[0, 2, .09, .9], [.12, 2, .09, .9], [.24, -1, .24, 1]], gristle: [[0, 3, .42, 1.1]],
+    ion: [[0, 0, .08, .9], [.1, 5, .08, .9], [.2, 12, .16, .8]], calyx: [[0, 5, .09, .8], [.11, 3, .09, .8], [.22, 0, .28, 1]], orin: [[0, 3, .16, 1], [.2, 3, .16, .55], [.4, 3, .16, .3]], kestrel: [[0, -2, .12, .8], [.15, 3, .34, 1]]
+  };
   function shout(id, t, s, len, g, fall = .72) {
     const v = VOICE[id], f = v.f * up(s), o = ac.createOscillator(), a = ac.createGain(), m = ac.createGain(); o.type = v.wave || 'sawtooth'; o.frequency.setValueAtTime(f * (v.flat ? 1 : 1.08), t); if (!v.flat) o.frequency.exponentialRampToValueAtTime(f * fall, t + len);
     env(a, t + .02, len, g * .72 * (v.loud || 1), .02); hiss(fx, t, .07 + (v.air ? len * .7 : 0), VOWEL[v.v][1], 1.2, .22 * g);
@@ -50,7 +55,8 @@ const Sound = (() => {
   }
   const DO = {
     pick(id, t) { SIG[id](t, 0, .95); shout(id, t + .16, 2, .24, .8); }, go(id, t) { shout(id, t, 4, .2, .7); },
-    link(id, t, n) { SIG[id](t, Math.min(14, (n - 2) * 2), Math.min(1, .4 + n * .1)); }, combo(id, t, n) { shout(id, t + .05, Math.min(7, n - 3), .16, .6); },
+    link(id, t, n) { SIG[id](t, Math.min(7, n - 2), Math.min(1, .4 + n * .1)); shout(id, t + .16, Math.min(5, n - 1), .2, .8); },
+    combo(id, t, n) { const up = Math.min(3, (n - 4) * .75) + Math.random() - .5; for (const [d, s, len, g] of CALL[id]) shout(id, t + .04 + d, s + up, len, g * 1.5); if (n > 5) SIG[id](t + .3, 0, .7); },
     big(id, t, n) { SIG[id](t, 5, 1); for (let i = 0, k = Math.min(3, n - 2); i < k; i++) shout(id, t + .12 + i * .17, i * 3, i === k - 1 ? .34 : .13, .85); },
     danger(id, t) { shout(id, t, 5, .15, .7, 1.25); }, lose(id, t) { shout(id, t + .1, 2, .7, .9, .42); }, win(id, t) { SIG[id](t + .75, 0, .8); [0, 4, 7].forEach((s, i) => shout(id, t + .85 + i * .16, s, i === 2 ? .4 : .13, .85)); }
   };
@@ -90,7 +96,7 @@ const Sound = (() => {
   const ok = (k, gap) => { if (!ac || !on.fx || ac.state !== 'running') return 0; const t = ac.currentTime; if (last[k] && t - last[k] < gap) return 0; last[k] = t; return t + .001; };
 
   return {
-    wake, say(id, what, n) { const t = ok(what, .12); if (t && SIG[id]) DO[what](id, t, n); },
+    wake, say(id, what, n) { const t = ok('say ' + what, .12); if (t && SIG[id]) DO[what](id, t, n); },
     theme(id) { if (now !== THEME[id]) { now = THEME[id]; pos = 0; if (ac) next = ac.currentTime + .12; } if (ac) wake(); },
     hush() { clearInterval(timer); timer = 0; }, unhush() { if (ac) wake(); }, rush(v) { rush = v; },
     set(k, v) { on[k] = v; if (ac) (k === 'fx' ? fx : mus).gain.setTargetAtTime(v ? (k === 'fx' ? FX : MUS) : 0, ac.currentTime, .03); },
@@ -98,10 +104,10 @@ const Sound = (() => {
     grab() { const t = ok('grab', .03); if (t) { tone(fx, 360, t, .07, 'triangle', .6, 620); hiss(fx, t, .035, 4200, 1.5, .4); } },
     swap() { const t = ok('swap', .03); if (t) { hiss(fx, t, .09, 1400, 1.4, 1.1, 'bandpass', 3800); tone(fx, 520, t + .015, .08, 'triangle', .5, 290); } },
     land() { const t = ok('land', .05); if (t) { tone(fx, 170, t, .11, 'sine', .7, 70); tone(fx, 430, t, .07, 'triangle', .5, 190); hiss(fx, t, .05, 900, .8, .5); } },
-    pop(n, q) { const t = ok('pop', .02); if (!t) return; const f = hz(note(Math.min(24, 3 + n + (q - 1) * 3))); hiss(fx, t, .05, 2600, .9, .7); tone(fx, f, t, .26, 'triangle', .66); reed(fx, f, t, .16, .2, 5000, 900, 8); if (q > 2) tone(fx, f * 1.5, t + .03, .2, 'triangle', .14); }, // climbs with every pop and every link
-    combo(n) { const t = ok('combo', .05); if (t) { thump(t, 150, .5); for (let i = 0; i < Math.min(8, n); i++) reed(fx, hz(note(5 + i)), t + i * .045, .2, .15, 4200, 1100, 9); } },
-    chain(q) { const t = ok('chain', .05); if (!t) return; duck(.45, .35); const b = Math.min(14, (q - 1) * 2), k = Math.min(1, q / 6); thump(t, 160, .55 + .4 * k, .36); [0, 2, 4, 5].forEach((d, i) => reed(fx, hz(note(b + d)), t + i * .025, .42, .13 + k * .05, 5200, 700, 11)); hiss(fx, t, .4 + k * .6, 500, .7, .2 + k * .22, 'bandpass', 4200); },
-    chainEnd(q) { const t = ok('end', .1); if (t) { [0, 2, 4, 5].forEach(d => reed(fx, hz(note(5 + d)), t, .8, .1, 3000, 400, 12)); for (let i = 0; i < Math.min(10, q * 2); i++) tone(fx, hz(note(12 + i % 7)), t + .06 + i * .045, .12, 'triangle', .13); } },
+    pop(n, q) { const t = ok('pop', .02); if (!t) return; const f = hz(low(2 + Math.min(4, n) + Math.min(6, Math.floor((q - 1) * 1.5)))); hiss(fx, t, .05, 2200, .9, .7); tone(fx, f, t, .26, 'triangle', .66); reed(fx, f, t, .16, .2, 3800, 800, 8); if (q > 2) tone(fx, f * 1.5, t + .03, .2, 'triangle', .14); }, // climbs with every pop and every link
+    combo(n) { const t = ok('combo', .05); if (t) { thump(t, 150, .5); for (let i = 0; i < Math.min(8, n); i++) reed(fx, hz(low(1 + i)), t + i * .045, .2, .14, 3000, 800, 9); duck(.5, .35); } },
+    chain(q) { const t = ok('chain', .05); if (!t) return; duck(.45, .35); const b = Math.min(7, q - 1), k = Math.min(1, q / 6); thump(t, 160, .55 + .4 * k, .36); [0, 2, 4, 5].forEach((d, i) => reed(fx, hz(low(b + d)), t + i * .025, .42, .13 + k * .05, 3600, 600, 11)); hiss(fx, t, .4 + k * .6, 500, .7, .2 + k * .22, 'bandpass', 4200); },
+    chainEnd(q) { const t = ok('end', .1); if (t) { [0, 2, 4, 5].forEach(d => reed(fx, hz(low(2 + d)), t, .8, .1, 2600, 400, 12)); for (let i = 0; i < Math.min(10, q * 2); i++) tone(fx, hz(low(7 + i % 6)), t + .06 + i * .045, .12, 'triangle', .13); } },
     warn() { const t = ok('warn', .5); if (t) for (const d of [0, .14]) tone(fx, 740, t + d, .1, 'square', .2, 700); },
     count(go) { const t = ok('count', .05); if (t) { tone(fx, hz(note(go ? 10 : 5)), t, go ? .5 : .14, 'square', .16); thump(t, go ? 180 : 120, .5); } },
     level() { const t = ok('level', .2); if (t) { hiss(fx, t, .5, 600, .8, .3, 'bandpass', 5200); [0, 2, 4, 5, 7].forEach((d, i) => reed(fx, hz(note(5 + d)), t + i * .06, .2, .15, 4800, 1200, 8)); } },
