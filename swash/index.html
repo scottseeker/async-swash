@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Swash</title>
+<meta name="claude:search" content="Swash is a swap-and-match puzzle game for phones. Drag tidepool creatures sideways to line up three, set off combos and long chains, and keep the rising stack below the top. Play a hermit crab against six sea rivals, an endless mode, a two-minute rush, or Chain School lessons. Sunny beach look; a falling-block, match-three, panel-swapping action puzzler.">
+<meta name="description" content="Drag tidepool creatures sideways, line up three, and ride the chain before the tide reaches the top. A swap-and-match puzzle game for phones.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ee4654'/%3E%3Cpath d='M4 20q6-9 12 0t12 0v8H4z' fill='%23fff3dc'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&family=Shrikhand&display=swap">
+<style>
+:root{color-scheme:light;--ink:#0b3940;--cream:#fff3dc;--coral:#d42f45;--deep:#0c4a52}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#0f7c84;overscroll-behavior:none}
+body{color:var(--ink);font:500 16px/1.4 Figtree,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+h1,h2{font-family:Shrikhand,Georgia,serif;font-weight:400;margin:0;line-height:1.02}
+p{margin:0}
+button{font:700 17px/1.15 Figtree,system-ui,sans-serif;color:var(--ink);background:var(--cream);border:0;border-radius:16px;min-height:50px;padding:10px 18px;box-shadow:0 5px 0 #d9b57d;cursor:pointer;touch-action:manipulation}
+button:active,button.down{transform:translateY(4px);box-shadow:0 1px 0 #d9b57d}
+button.go{background:var(--coral);color:#fff;box-shadow:0 5px 0 #8e1a30}
+button.go:active{box-shadow:0 1px 0 #8e1a30}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button:disabled{opacity:.62;cursor:default}
+button small:empty{display:none}
+button small{display:block;font-weight:500;font-size:14px;margin-top:2px}
+.scr{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;padding:16px;overflow-y:auto}
+.scr.on{display:flex}
+.col{width:100%;max-width:440px;margin:auto}
+#title{padding-top:clamp(14px,4.5vh,48px);overflow:hidden}
+#title h1{font-size:clamp(76px,min(25vw,15vh),132px);color:var(--cream);text-shadow:0 2px 0 var(--ink),0 5px 0 var(--ink),3px 3px 0 var(--ink),-3px 3px 0 var(--ink),0 -2px 0 var(--ink),3px -1px 0 var(--ink),-3px -1px 0 var(--ink)}
+#rank{font-weight:700;margin-top:10px;text-align:center}
+#menu{width:100%;max-width:440px;margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#menu .go{grid-column:1/-1;font-size:20px;min-height:62px}
+.row{display:flex;gap:10px;grid-column:1/-1}
+.row>*{flex:1}
+.row .ico{flex:0 0 50px;padding:0;display:grid;place-items:center}
+.ico svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.ico[aria-pressed=false] .w{display:none}.ico[aria-pressed=true] .x{display:none}
+.sheet{background:rgba(8,58,66,.72)}
+.card{background:var(--cream);border-radius:26px;padding:22px 20px 24px;box-shadow:0 8px 0 rgba(4,34,40,.45)}
+.card h2{font-size:36px;color:var(--coral)}
+.card button{background:#fff;box-shadow:0 5px 0 #dcbf8e}
+.card button.go{background:var(--coral);box-shadow:0 5px 0 #8e1a30}
+.card>*+*{margin-top:14px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.head button{min-height:44px;padding:8px 14px}
+#foes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#foes button{padding:10px 8px 12px;text-align:center}
+#foes canvas{display:block;width:84px;height:84px;margin:0 auto 6px}
+#foes button:disabled canvas{filter:brightness(0) opacity(.35)}
+.les{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:8px}
+.les button{padding:0;min-height:46px;border-radius:12px}
+.les button.done{background:#2f8f45;color:#fff;box-shadow:0 5px 0 #1c5c2c}
+h3{font-size:18px;font-weight:800;margin:0}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.nums div{background:#ffe2ad;border-radius:14px;padding:10px 6px;text-align:center;font-size:14px}
+.nums b{display:block;font:400 30px/1.1 Shrikhand,Georgia,serif}
+.nums .new{background:var(--coral);color:#fff}
+.bar{display:grid;grid-template-columns:78px 1fr 44px;align-items:center;gap:8px;font-size:15px;margin-top:6px}
+.bar i{display:block;height:16px;border-radius:8px;background:#0f7c84}
+.bar.c i{background:var(--coral)}
+.bar span:last-child{font-weight:700;text-align:right}
+#hist{display:flex;align-items:flex-end;gap:5px;height:84px;margin-top:8px}
+#hist i{flex:1;max-width:28px;background:#0f7c84;border-radius:6px 6px 0 0;min-height:5px}
+#hist i:last-child{background:var(--coral)}
+#demo{width:100%;height:190px;display:block;border-radius:18px;background:#0c4a52}
+ul{margin:0;padding-left:20px}li+li{margin-top:7px}
+#spd{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#spd button{padding:0}
+#spd button[aria-pressed=true]{background:var(--ink);color:#fff;box-shadow:0 5px 0 #03191d}
+.act{display:flex;gap:10px}.act button{flex:1}
+#hud{position:fixed;inset:0;pointer-events:none;display:none}
+#hud.on{display:block}
+#hud button{pointer-events:auto;position:absolute}
+#pause{width:46px;height:46px;min-height:0;padding:0;display:grid;place-items:center}
+#foot{position:absolute;display:flex;gap:8px}
+#foot button{position:static;flex:1;min-height:44px;padding:6px 8px;touch-action:none}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="Swash game board"></canvas>
+<div id="hud">
+  <button id="pause" class="ico" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  <div id="foot">
+    <button id="lift">Raise</button>
+    <button id="undo">Undo</button><button id="again">Restart</button><button id="hint">Hint</button>
+  </div>
+</div>
+<section class="scr" id="title">
+  <h1>Swash</h1>
+  <p id="rank"></p>
+  <div id="menu">
+    <button class="go" id="mVs">Versus<small id="vsNote"></small></button>
+    <button id="mEnd">Endless<small id="endNote"></small></button>
+    <button id="mRush">2-minute rush<small id="rushNote"></small></button>
+    <button id="mSchool">Chain School<small id="schNote"></small></button>
+    <button id="mLog">Records</button>
+    <div class="row">
+      <button id="mHow">How to play</button>
+      <button class="ico" id="tFx" aria-label="Sound effects"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h4l5 4.500v-14l-5 4.500z"/><path class="w" d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/><path class="x" d="M17 10l4 4M21 10l-4 4"/></svg></button>
+      <button class="ico" id="tMus" aria-label="Music"><svg viewBox="0 0 24 24"><circle cx="7" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path d="M10 18V6l10-2v12"/><path class="x" d="M3 3l18 18"/></svg></button>
+    </div>
+  </div>
+</section>
+<section class="scr sheet" id="ladder"><div class="col card"><div class="head"><h2>Rivals</h2><button data-go="title">Back</button></div><div id="foes"></div></div></section>
+<section class="scr sheet" id="school"><div class="col card"><div class="head"><h2>Chain School</h2><button data-go="title">Back</button></div><div id="lessons"></div></div></section>
+<section class="scr sheet" id="speed"><div class="col card"><div class="head"><h2>Endless</h2><button data-go="title">Back</button></div><h3>Starting speed</h3><div id="spd"></div><div class="act"><button class="go" id="goEnd">Start</button></div></div></section>
+<section class="scr sheet" id="log"><div class="col card"><div class="head"><h2>Records</h2><button data-go="title">Back</button></div><div class="nums" id="lgNums"></div><h3>Chains landed</h3><div id="lgCh"></div><h3>Combos landed</h3><div id="lgCo"></div><h3>Points per minute, last games</h3><div id="hist"></div><p id="hNote"></p></div></section>
+<section class="scr sheet" id="how"><div class="col card"><div class="head"><h2>How to play</h2><button id="howBack">Got it</button></div><canvas id="demo" aria-label="Demo: one swap sets off a chain"></canvas>
+  <ul><li>Drag sideways. Line up three.</li><li>When what falls matches too, that is a chain.</li><li>Drag up for more rows.</li></ul></div></section>
+<section class="scr sheet" id="paused"><div class="col card"><h2>Paused</h2><div class="act"><button class="go" id="pGo">Keep playing</button></div><div class="act"><button id="pAgain">Restart</button><button id="pQuit">Menu</button></div></div></section>
+<section class="scr" id="result"><div class="col card"><h2 id="rT"></h2><p id="rS"></p><div class="nums" id="rN"></div><div class="act"><button class="go" id="rGo"></button></div><div class="act"><button id="rB"></button><button id="rQuit">Menu</button></div></div></section>
+<script src="js/engine.js"></script>
+<script src="js/school.js"></script>
+<script src="js/art.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

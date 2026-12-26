@@ -1,0 +1,50 @@
+# Puts the game online on every push to main (or by hand from the Actions tab): the folder swash/ goes to the
+# Cloudflare Pages project "swash", which serves https://swash.async-arcade.com. The first run creates the project.
+#
+# One-time setup:
+#   GitHub repo > Settings > Secrets and variables > Actions, the same two as in the other games:
+#     CLOUDFLARE_ACCOUNT_ID  - your Cloudflare account ID
+#     CLOUDFLARE_API_TOKEN   - an API token with one Account policy: Cloudflare Pages > Edit
+#   Cloudflare > Workers & Pages > swash > Custom domains: add swash.async-arcade.com (after the first run)
+name: Deploy to Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the game
+        run: node tools/check.js
+
+      - name: Check secrets are set
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID under Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - name: Create the Pages project the first time
+        run: |
+          projects=$(npx --yes wrangler@4 pages project list)
+          if ! grep -qE '(^|[^[:alnum:]-])swash([^[:alnum:]-]|$)' <<<"$projects"; then
+            npx --yes wrangler@4 pages project create swash --production-branch main
+          fi
+
+      - name: Deploy
+        run: npx --yes wrangler@4 pages deploy swash --project-name swash --branch main --commit-hash "$GITHUB_SHA" --commit-message "${GITHUB_SHA::7}"
