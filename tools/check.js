@@ -13,8 +13,8 @@ for (let g = 0; g < 12; g++) {
     if (t % 500 === 499) E.send(S, 3 + g % 4, 1 + g % 3);
     E.step(S); S.ev.length = 0;
     const ids = new Set(), wood = {};
-    for (let y = 0; y < E.TOP; y++) for (let x = 0; x < E.W; x++) { const c = S.g[y][x]; if (!c) continue; if (c.k < 0) { const b = S.slabs[c.b]; wood[c.b] = (wood[c.b] || 0) + 1; if (!b || x < b.x || x >= b.x + b.w || y < b.y || y >= b.y + b.h) throw Error(`game ${g}: driftwood out of place at tick ${t}`); } else { if (ids.has(c.id) || !(c.k < S.kinds)) throw Error(`game ${g}: bad tile at tick ${t}`); ids.add(c.id); } }
-    for (const id in S.slabs) if (wood[id] !== S.slabs[id].w * S.slabs[id].h) throw Error(`game ${g}: driftwood ${id} lost a cell at tick ${t}`);
+    for (let y = 0; y < E.TOP; y++) for (let x = 0; x < E.W; x++) { const c = S.g[y][x]; if (!c) continue; if (c.k < 0) { const b = S.slabs[c.b]; wood[c.b] = (wood[c.b] || 0) + 1; if (!b || x < b.x || x >= b.x + b.w || y < b.y || y >= b.y + b.h) throw Error(`game ${g}: block out of place at tick ${t}`); } else { if (ids.has(c.id) || !(c.k < S.kinds)) throw Error(`game ${g}: bad tile at tick ${t}`); ids.add(c.id); } }
+    for (const id in S.slabs) if (wood[id] !== S.slabs[id].w * S.slabs[id].h) throw Error(`game ${g}: block ${id} lost a cell at tick ${t}`);
   }
 }
 console.log('12 long games kept a sound board'); process.exit(bad ? 1 : 0);

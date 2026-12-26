@@ -2,15 +2,19 @@
 
 Play it at https://swash.async-arcade.com
 
-A swap-and-match puzzle game for phones. Drag tidepool creatures sideways, line up three, and chain the falls before the stack reaches the top. One player: six rivals, endless, a two-minute rush, and Chain School.
+A swap-and-match puzzle game for phones. Pick a character, drag tiles sideways, line up three, and chain the falls before the stack reaches the top. One player: endless, a two-minute rush, and Chain School.
+
+There are eight characters: Vex, Rook, Sable, Gristle, Ion, Calyx, Orin and Kestrel. They all play the same. Each one brings their own world, soda colour, music, shout and signature sound.
 
 - `swash/` – the game, deployed as it is. No build step
-  - `js/engine.js` – the rules. No drawing in it, and its whole state is plain JSON
+  - `js/engine.js` – the rules. No drawing in it, and its whole state is plain JSON. It can also drop blocks sent by a rival, which no mode uses now
   - `js/school.js` – the Chain School lessons, each with a solution
-  - `js/art.js`, `js/sound.js` – all pictures, sounds and music are made in code
-  - `js/game.js` – touch, modes, rivals, menus and drawing
+  - `js/art.js` – the tiles, the characters and their worlds, all drawn in code
+  - `js/sound.js` – the effects, shouts and music, all made in code
+  - `js/game.js` – touch, modes, character select, menus and drawing
 - `tools/check.js` – solves every lesson and looks for broken boards. Runs before each deploy
-- `tools/rivals.js` – how hard each rival is for a beginner, a steady and a skilled player
+
+To add a character: a drawing in `WHO`, colours in `WORLD` and scenery in `PROP` (`art.js`), a line each in `SIG`, `VOICE` and `THEME` (`sound.js`), and a name and one line in `CAST` (`game.js`).
 
 Records are kept in the player's browser only.
 

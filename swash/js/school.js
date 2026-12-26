@@ -1,5 +1,5 @@
 'use strict';
-// Chain School lessons. m = rows top to bottom (digits are creature kinds), s = one shortest solution as [column,row] swaps with the tile to the right.
+// Chain School lessons. m = rows top to bottom (digits are tile kinds), s = one shortest solution as [column,row] swaps with the tile to the right.
 // Every lesson was solved by search, then played through the real engine to confirm it clears.
 const SCHOOL = [
   { name: "First swaps", tip: "Line up three and they pop.", list: [
@@ -31,7 +31,7 @@ const SCHOOL = [
     {"m":[".5....",".3....",".4....",".4....",".54...","4335.."],"s":[[0,1],[1,2]],"big":4,"link":3},
     {"m":["..3...",".334..","33443."],"s":[[3,1],[2,2],[2,1]],"big":3,"link":3}
   ] },
-  { name: "Tidal", tip: "Four links and up. Find the swap, then watch.", list: [
+  { name: "Meltdown", tip: "Four links and up. Find the swap, then watch.", list: [
     {"m":["....4.","....3.","...45.","..544.",".54343"],"s":[[3,3]],"big":3,"link":4},
     {"m":[".1....",".4....",".4....",".3....",".3....",".553..",".4115."],"s":[[2,2],[1,2]],"big":3,"link":4},
     {"m":["..5...","0.0...","2.4...","2.4...","545...","204..."],"s":[[1,2]],"big":4,"link":4},

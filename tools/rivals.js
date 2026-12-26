@@ -1,6 +1,0 @@
-// node tools/rivals.js beginner|steady|skilled : how often a simulated player of that level beats each rival (about 25 seconds)
-const E=require('../swash/js/engine.js'),fs=require('fs');const src=fs.readFileSync(__dirname+'/../swash/js/game.js','utf8');
-const F=[...src.matchAll(/id: '(\w+)', name.*?(every: .*?give: [\d.]+)/g)].map(m=>({n:m[1],...eval('({'+m[2]+'})')}));
-const P={beginner:{every:95,wit:.2,deep:0,slip:.2},steady:{every:55,wit:.7,deep:2,slip:.08,hold:0},skilled:{every:30,wit:1.2,deep:10,slip:.02,hold:6}},who=process.argv[2],me=P[who],end=Date.now()+24000;const o=[];
-for(const f of F){let w=0,n=0,s=0;for(;n<14&&Date.now()<end;n++){const G=[E.create({rt:780}),E.create({rt:f.rt})],A=[me,f],cd=[40,60];let t=0;while(!G[0].over&&!G[1].over&&t<36000){t++;G[0].rt=Math.max(90,780*.985**(t/300));G[1].rt=Math.max(80,f.rt*f.tire**(t/300));for(let i=0;i<2;i++){const S=G[i],a=A[i];if(--cd[i]<=0){cd[i]=a.every*(.7+Math.random()*.6);const m=E.think(S,a);if(m)E.swap(S,m.x,m.y,1);else if(S.tall<(a.hold||0)&&!S.busy)S.pull=1}E.step(S);for(const e of S.ev){if(i&&Math.random()>f.give)continue;if(e.e=='match'&&e.n>3)E.send(G[1-i],Math.min(6,e.n-1),e.n>7?2:1);if(e.e=='chainEnd')E.send(G[1-i],6,e.n-1)}S.ev.length=0}}s+=t/60;if(G[1].over)w++}if(n)o.push(`${f.n} ${w}/${n} (${s/n|0}s)`)}
-console.log(who.padEnd(9),'wins:',o.join('  '));
