@@ -374,7 +374,6 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (e.key === 'Shift' || e.key === 'x') if (G) G.S.raise = false; });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); Sound.hush(); } else if (scr !== 'paused') Sound.unhush(); });
 addEventListener('resize', layout);
-let lie; import($('lie').src).then(t => { lie = t.sideways({ turned: up => { if (up) { pause(); Sound.hush(); } else if (scr !== 'paused') Sound.unhush(); } }); }).catch(() => { /* opened from a folder: no modules there */ }); // held upright it waits, and asks to be turned
 
 // ---- Loop ----
 let last = 0, acc = 0, pace = { n: 0, ms: 0, before: 0 };
@@ -382,7 +381,7 @@ function steady(ms) { // a phone that cannot keep up gets a softer 3D picture, u
   if (pace.done || !Vox.ok || ms > 250 || !['play', 'title', 'pick'].includes(scr)) return; pace.ms += ms; if (++pace.n < 90) return; const mean = pace.ms / pace.n; pace.n = pace.ms = 0;
   if (pace.before) { pace.done = true; if (mean > pace.before * .85) { sharp = 2; layout(); } } else if (mean > 23) { pace.before = mean; sharp = 1.2; layout(); }
 }
-function frame(now) { requestAnimationFrame(frame); if (lie?.upright) { last = now; return; } steady(now - last); acc = Math.min(acc + (now - last) / 1000, .1); last = now; let n = 0; while (acc >= 1 / 60 && n++ < 6) { acc -= 1 / 60; tick(); } if (n) draw(); }
+function frame(now) { steady(now - last); requestAnimationFrame(frame); acc = Math.min(acc + (now - last) / 1000, .1); last = now; let n = 0; while (acc >= 1 / 60 && n++ < 6) { acc -= 1 / 60; tick(); } if (n) draw(); }
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => G && !G.end && ['play', 'paused'].includes(scr) ? { v: 2, who: save.who, mode: G.mode, opt: G.opt, t: G.t, wait: G.wait, S: G.S, path: G.path || [], undo: G.undo || [], chain: G.chain, combo: G.combo, lv: G.lv } : {});
 function boot(d) {
