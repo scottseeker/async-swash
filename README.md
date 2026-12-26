@@ -2,7 +2,7 @@
 
 Play it at https://swash.async-arcade.com
 
-A swap-and-match puzzle game for phones. Pick a character, drag tiles sideways, line up three, and chain the falls before the stack reaches the top. One player: endless, a two-minute rush, and Chain School.
+A swap-and-match puzzle game for tablets and phones, held sideways. Pick a character, drag tiles sideways, line up three, and chain the falls before the stack reaches the top. One player: endless, a two-minute rush, and Chain School.
 
 There are eight characters: Vex, Rook, Sable, Gristle, Ion, Calyx, Orin and Kestrel. They all play the same. Each one brings their own world, soda colour, music, shout and signature sound.
 
@@ -13,7 +13,9 @@ There are eight characters: Vex, Rook, Sable, Gristle, Ion, Calyx, Orin and Kest
   - `js/voxel.js` – a small WebGL2 renderer for them: cel shading and ink outlines. Block fronts sit exactly on the flat grid, so touch does not depend on the 3D
   - `js/art.js` – the worlds behind them, and flat versions of the characters and blocks for phones without WebGL2
   - `js/sound.js` – the effects, shouts and music, all made in code
+  - `js/touch.js` – asks to turn a phone or tablet that is held upright. The same file is in the other games
   - `js/game.js` – touch, modes, character select, menus and drawing
+- `tools/touch.mjs` – plays with real touches on a tablet or a phone: `node tools/touch.mjs pad` (or `phone`)
 - `tools/check.js` – solves every lesson and looks for broken boards. Runs before each deploy
 
 To add a character: a model in `CAST` (`models.js`), a flat drawing in `WHO`, colours in `WORLD` and scenery in `PROP` (`art.js`), a line each in `SIG`, `VOICE` and `THEME` (`sound.js`), and a name and one line in `CAST` (`game.js`).

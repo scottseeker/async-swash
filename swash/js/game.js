@@ -37,10 +37,10 @@ function layout() {
   vw = innerWidth; vh = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2.5);
   for (const e of [$('back'), $('un'), cv]) if (e.width !== Math.round(vw * dpr) || e.height !== Math.round(vh * dpr)) { e.width = Math.round(vw * dpr); e.height = Math.round(vh * dpr); if (e.id === 'back') back = null; }
   Vox.size(vw, vh, Math.min(dpr, sharp));
-  const wide = vw / vh > .78, l = { wide };
+  const wide = vw / vh > .78, low = wide && vh <= 430, l = { wide, low };
   if (wide) {
-    l.C = Math.floor(Math.min((vh - 44) / H, (vw - 260) / W)); const side = Math.min(230, vw - l.C * W - 60);
-    l.bx = Math.round((vw - l.C * W - side - 26) / 2); l.by = Math.round((vh - l.C * H) / 2) + 2; l.sx = l.bx + l.C * W + 26; l.sw = side;
+    l.C = Math.floor(Math.min((vh - (low ? 28 : 44)) / H, (vw - 260) / W)); const side = Math.min(230, vw - l.C * W - 60);
+    l.bx = Math.round((vw - l.C * W - side - 26) / 2); l.by = Math.round((vh - l.C * H) / 2) + (low ? -1 : 2); l.sx = l.bx + l.C * W + 26; l.sw = side;
   } else {
     l.C = Math.floor(Math.min((vw - 26) / W, (vh - 98 - 64) / H)); l.bx = Math.round((vw - l.C * W) / 2);
     const spare = vh - 98 - 64 - l.C * H; l.by = 96 + Math.round(Math.min(spare / 3, 26));
@@ -270,12 +270,18 @@ function sea() { // soda surges up the screen with long chains
 
 const burstAt = (x, y, s, k) => { if (k > .08) star(ux, x, y, s * (.5 + k * .24), s * (.5 + k * .24), 11, calm ? 0 : clock * .6, SUN); }, spin = () => calm ? 0 : cheer > 26 ? ((cheer - 26) / 34) ** 2 * TAU : 0, mooded = () => cheer && cheer < 40 ? 1 : 0;
 function poster() { // title: your character behind a wall of blocks, soda at the front
-  const t = $('menu').getBoundingClientRect().top, s0 = Math.max($('rank').getBoundingClientRect().bottom, document.querySelector('h1').getBoundingClientRect().bottom), room = t - s0; if (room < 70) return;
+  if (L.low) return beside(); const t = $('menu').getBoundingClientRect().top, s0 = Math.max($('rank').getBoundingClientRect().bottom, document.querySelector('h1').getBoundingClientRect().bottom), room = t - s0; if (room < 70) return;
   const q = clamp(room * .17, 24, 56), base = t - 12 - q * .3, h = room - q * .75 + (L.wide ? 0 : 14), n = Math.ceil(vw / q / 2) + 1, x0 = vw / 2, y = base - q * .85 - h, list = [];
   burstAt(x0, y + h * .5, h * .9, cheer / 60); actor({ x: 0, y, w: vw, h }, { mood: mooded(), k: 1, spin: spin(), from: 0, to: 57, wide: 14, clip: { x: 0, y: 0, w: vw, h: base } });
   for (let i = -n; i < n; i++) { const far = Math.abs(i + .5) * q > h * .42, hi = far ? 1 + (i * i * 3 + 5) % 3 : 1; for (let j = 0; j < hi; j++) { const f = (clock * .23 + ((i + 40) * 7 + j * 11) % 17 / 17) % 1; list.push({ k: ((i + 40) * 5 + j * 2 + (i & 1) * 2) % 6, x: i + n + .5, y: j + .5, ry: !calm && f < .05 ? f / .05 * TAU : 0, z: !calm && f < .05 ? Math.sin(f / .05 * Math.PI) * .5 : 0 }); } }
   if (Vox.ok) Vox.pile({ bx: x0 - n * q, by: base, C: q, cx: x0, cy: base - q * 6 }, list); else for (const b of list) ux.drawImage(tiles[b.k][0], x0 + (b.x - n - .5) * q, base - (b.y + .5) * q, q, q);
   const K = Art.WORLD[save.who]; for (const [o, a, f] of [[-q * .26, 4, '#fff'], [-q * .14, 4, K.soda[0]], [q * .45, 6, K.soda[1]]]) { cx.fillStyle = f; cx.beginPath(); cx.moveTo(0, vh); for (let i = 0; i <= 18; i++) cx.lineTo(vw * i / 18, base + o + Math.sin(i * .9 + (calm ? 0 : clock * 1.6) + o) * a); cx.lineTo(vw, vh); cx.fill(); }
+}
+function beside() { // the title on a phone held sideways: your character next to the menu, on a row of blocks
+  const w = $('menu').getBoundingClientRect().left - 10, q = 30, base = vh - 16, h = base - q * .6 - 6, x0 = w / 2, y = base - q * .85 - h, K = Art.WORLD[save.who], n = Math.ceil(vw / q) + 1; burstAt(x0, y + h * .5, h * .9, cheer / 60);
+  actor({ x: 0, y, w, h }, { mood: mooded(), k: 1, spin: spin(), from: 0, to: 57, wide: 14 }); const list = Array.from({ length: n }, (_, i) => ({ k: (i * 5 + (i & 1) * 2) % 6, x: i + .5, y: .5, ry: 0, z: 0 })), left = x0 - Math.ceil(x0 / q) * q;
+  if (Vox.ok) Vox.pile({ bx: left, by: base, C: q, cx: vw / 2, cy: base - q * 5 }, list); else for (const b of list) ux.drawImage(tiles[b.k][0], left + (b.x - .5) * q, base - q, q, q);
+  for (const [o, a, f] of [[-8, 2, '#fff'], [-4, 2, K.soda[0]], [7, 2, K.soda[1]]]) { cx.fillStyle = f; cx.beginPath(); cx.moveTo(0, vh); for (let i = 0; i <= 18; i++) cx.lineTo(vw * i / 18, base + o + Math.sin(i * .9 + (calm ? 0 : clock * 1.6) + o) * a); cx.lineTo(vw, vh); cx.fill(); }
 }
 function podium() { // character select: the one you picked, head to toe
   const b = $('band').getBoundingClientRect(), base = L.wide ? vh - 14 : b.top, w = L.wide ? b.left - 10 : vw, h = base - (L.wide ? 50 : 4); if (cheer) rays(ux, w / 2, base - h * .5, h * .55, 60, '#fff', cheer / 80); burstAt(w / 2, base - h * .5, h * .95, cheer / 60);
@@ -368,6 +374,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (e.key === 'Shift' || e.key === 'x') if (G) G.S.raise = false; });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); Sound.hush(); } else if (scr !== 'paused') Sound.unhush(); });
 addEventListener('resize', layout);
+let lie; import('./touch.js').then(t => { lie = t.sideways({ turned: up => { if (up) { pause(); Sound.hush(); } else if (scr !== 'paused') Sound.unhush(); } }); }).catch(() => { /* opened from a folder: no modules there */ }); // held upright it waits, and asks to be turned
 
 // ---- Loop ----
 let last = 0, acc = 0, pace = { n: 0, ms: 0, before: 0 };
@@ -375,7 +382,7 @@ function steady(ms) { // a phone that cannot keep up gets a softer 3D picture, u
   if (pace.done || !Vox.ok || ms > 250 || !['play', 'title', 'pick'].includes(scr)) return; pace.ms += ms; if (++pace.n < 90) return; const mean = pace.ms / pace.n; pace.n = pace.ms = 0;
   if (pace.before) { pace.done = true; if (mean > pace.before * .85) { sharp = 2; layout(); } } else if (mean > 23) { pace.before = mean; sharp = 1.2; layout(); }
 }
-function frame(now) { steady(now - last); requestAnimationFrame(frame); acc = Math.min(acc + (now - last) / 1000, .1); last = now; let n = 0; while (acc >= 1 / 60 && n++ < 6) { acc -= 1 / 60; tick(); } if (n) draw(); }
+function frame(now) { requestAnimationFrame(frame); if (lie?.upright) { last = now; return; } steady(now - last); acc = Math.min(acc + (now - last) / 1000, .1); last = now; let n = 0; while (acc >= 1 / 60 && n++ < 6) { acc -= 1 / 60; tick(); } if (n) draw(); }
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => G && !G.end && ['play', 'paused'].includes(scr) ? { v: 2, who: save.who, mode: G.mode, opt: G.opt, t: G.t, wait: G.wait, S: G.S, path: G.path || [], undo: G.undo || [], chain: G.chain, combo: G.combo, lv: G.lv } : {});
 function boot(d) {
@@ -383,5 +390,5 @@ function boot(d) {
   requestAnimationFrame(t => { last = t; frame(t); }); document.fonts?.load(`40px "Dela Gothic One"`).then(() => layout()).catch(() => {});
 }
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
-if (location.protocol === 'file:' || location.hostname === 'localhost') window.__swash = { get G() { return G; }, get L() { return L; }, get scr() { return scr; }, start, show, save, finish, tick, eyes() { cutin = 34; } };
+if (location.protocol === 'file:' || ['localhost', '127.0.0.1'].includes(location.hostname)) window.__swash = { get G() { return G; }, get L() { return L; }, get scr() { return scr; }, start, show, save, finish, tick, eyes() { cutin = 34; } };
 }
