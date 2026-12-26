@@ -374,7 +374,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (e.key === 'Shift' || e.key === 'x') if (G) G.S.raise = false; });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); Sound.hush(); } else if (scr !== 'paused') Sound.unhush(); });
 addEventListener('resize', layout);
-let lie; import('./touch.js').then(t => { lie = t.sideways({ turned: up => { if (up) { pause(); Sound.hush(); } else if (scr !== 'paused') Sound.unhush(); } }); }).catch(() => { /* opened from a folder: no modules there */ }); // held upright it waits, and asks to be turned
+let lie; import($('lie').src).then(t => { lie = t.sideways({ turned: up => { if (up) { pause(); Sound.hush(); } else if (scr !== 'paused') Sound.unhush(); } }); }).catch(() => { /* opened from a folder: no modules there */ }); // held upright it waits, and asks to be turned
 
 // ---- Loop ----
 let last = 0, acc = 0, pace = { n: 0, ms: 0, before: 0 };
