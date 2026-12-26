@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Swash</title>
-<meta name="claude:search" content="Swash is a swap-and-match puzzle game for phones and tablets. Pick one of eight characters, drag tiles sideways to line up three, set off combos and long chains, and keep the rising stack below the top. Endless mode, a two-minute rush and Chain School lessons. Bright 3D voxel characters with an anime look; a falling-block, match-three, panel-swapping action puzzler.">
+<meta name="claude:search" content="Swash is a swap-and-match puzzle game for phones and tablets. Pick from twelve characters, five from the start and seven to unlock, drag tiles sideways to line up three, set off combos and long chains, and keep the rising stack below the top. Endless mode, a two-minute rush and Chain School lessons. Bright 3D voxel characters with an anime look; a falling-block, match-three, panel-swapping action puzzler.">
 <meta name="description" content="Pick your character, drag tiles sideways, line up three and ride the chain before the stack reaches the top. A swap-and-match puzzle game for phones and tablets.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M20 3H80L97 20V80L80 97H20L3 80V20Z' fill='%23ff2e7e' stroke='%231d1238' stroke-width='6'/%3E%3Cpath d='M60 14L26 55H46L38 86L76 42H54Z' fill='%23ffd21f' stroke='%231d1238' stroke-width='6' stroke-linejoin='round'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
@@ -20,6 +20,7 @@ p{margin:0}
 button{font:800 17px/1.15 Figtree,system-ui,sans-serif;color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:8px;min-height:50px;padding:8px 14px;box-shadow:0 5px 0 var(--ink);cursor:pointer;touch-action:manipulation}
 button:active,button.down{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
 button.go{background:var(--sun)}
+button:disabled{background:#cbc0dc;color:#5d4f7c;transform:none;box-shadow:0 5px 0 var(--ink);cursor:default}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 button small:empty{display:none}
 button small{display:block;font-weight:500;font-size:14px;margin-top:2px}
@@ -40,28 +41,28 @@ button small{display:block;font-weight:500;font-size:14px;margin-top:2px}
 .row .ico,.head .ico{flex:0 0 50px}
 .ico svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .ico[aria-pressed=false] .w{display:none}.ico[aria-pressed=true] .x{display:none}
-#pick{padding:0;overflow:hidden}
+.stage{padding:0;overflow:hidden}
 #pick>button{align-self:flex-start;margin:14px 0 0 14px;min-height:44px}
-#band{margin-top:auto;width:100%;background:var(--ink);color:#fff;padding:9px 16px 11px;text-align:center}
-#band h2{font-size:clamp(28px,8.6vw,40px);color:var(--sun)}
-#set{position:relative;width:100%;max-width:440px;padding:12px 16px 20px;display:grid;gap:14px}
+.band{margin-top:auto;width:100%;background:var(--ink);color:#fff;padding:9px 16px 11px;text-align:center}
+.band h2{font-size:clamp(28px,8.6vw,40px);color:var(--sun)}
+.set{position:relative;width:100%;max-width:440px;padding:12px 16px 20px;display:grid;gap:14px}
 #cast{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
-#cast button{padding:0;overflow:hidden;min-height:0;height:min(21vw,11.2vh,88px);box-shadow:0 4px 0 var(--ink)}
+#cast button{padding:0;overflow:hidden;background:#4a3a7a;min-height:0;height:min(21vw,8.8vh,84px);box-shadow:0 4px 0 var(--ink)}
 #cast canvas{display:block;width:100%;height:100%}
 #cast button[aria-pressed=true]{outline:4px solid #fff;outline-offset:0;box-shadow:0 0 0 7px var(--ink)}
-#set .go{font:400 21px/1.15 var(--big);min-height:56px}
+.set .go{font:400 21px/1.15 var(--big);min-height:56px}
 #spdRow{display:flex;align-items:center;gap:12px;font-weight:800;background:#fff;border:3px solid var(--ink);border-radius:8px;padding:5px 5px 5px 13px}
 #spd{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
 #spd button{padding:0;min-height:42px;box-shadow:none;border-color:transparent}
 #spd button[aria-pressed=true]{background:var(--ink);color:#fff}
 @media (min-aspect-ratio:78/100){
-  #pick.on{display:grid;grid-template-columns:1fr minmax(300px,440px);grid-template-rows:auto 1fr auto;padding:14px 20px;column-gap:20px}
+  .stage.on{display:grid;grid-template-columns:1fr minmax(300px,440px);grid-template-rows:auto 1fr auto;padding:14px 20px;column-gap:20px}
   #pick>button{margin:0;justify-self:start}
-  #band{grid-column:2;grid-row:2;align-self:end;border-radius:8px}
-  #set{grid-column:2;grid-row:3;padding:14px 0 0}
-  #cast button{height:min(88px,17vh)}
+  .band{grid-column:2;grid-row:2;align-self:end;border-radius:8px}
+  .set{grid-column:2;grid-row:3;padding:14px 0 0}
+  #cast button{height:min(84px,12.500vh)}
 }
-@media (min-aspect-ratio:78/100) and (max-height:430px){#cast{grid-template-columns:repeat(8,1fr);gap:7px}#cast button{height:46px}#set{gap:11px}#band{padding:5px 12px 7px}#band h2{font-size:26px}}
+@media (min-aspect-ratio:78/100) and (max-height:430px){#pick .set{grid-template-columns:3fr 2fr}#cast{grid-column:1/-1}#spdRow[hidden]+.go{grid-column:1/-1}#spdRow{font-size:0;gap:0;padding:4px}#spd button{font-size:17px}.set .go{min-height:52px}#cast{grid-template-columns:repeat(6,1fr);gap:7px}#cast button{height:40px}.set{gap:11px}.band{padding:5px 12px 7px}.band h2{font-size:26px}}
 @media (min-aspect-ratio:78/100) and (max-height:430px){#title{align-items:flex-end;padding:10px 20px 16px}#title h1,#menu{width:min(440px,56vw);text-align:center}#rank{margin:4px 0;align-self:flex-end;width:min(440px,56vw)}#result .col{max-width:660px;display:grid;grid-template-columns:230px 1fr;column-gap:18px;align-content:start;padding:14px 16px 18px}#result .col>*+*{margin-top:9px}#result #rC{grid-row:1/9;height:min(250px,68vh)}#result .col>#rT{margin-top:0}}
 @media (max-width:350px){.row{gap:6px}.row button{font-size:15px;padding:8px 3px}.row .ico{flex-basis:44px}#menu>button{font-size:15px}}
 .sheet{background:rgba(29,18,56,.5)}
@@ -124,10 +125,14 @@ ul{margin:0;padding-left:20px}li+li{margin-top:7px}
     </div>
   </div>
 </section>
-<section class="scr" id="pick">
+<section class="scr stage" id="pick">
   <button data-go="title">Back</button>
-  <div id="band"><h2 id="pN"></h2><p id="pL"></p></div>
-  <div id="set"><div id="cast"></div><div id="spdRow">Speed<div id="spd"></div></div><button class="go" id="pStart">Start</button></div>
+  <div class="band"><h2 id="pN"></h2><p id="pL"></p></div>
+  <div class="set"><div id="cast"></div><div id="spdRow">Speed<div id="spd"></div></div><button class="go" id="pStart">Start</button></div>
+</section>
+<section class="scr stage" id="meet">
+  <div class="band"><h2 id="mN"></h2><p id="mL"></p></div>
+  <div class="set"><button class="go" id="mGo"></button><button id="mOn">See the score</button></div>
 </section>
 <section class="scr sheet" id="school"><div class="col card"><div class="head"><h2>Chain School</h2><button data-go="title">Back</button></div><div id="lessons"></div></div></section>
 <section class="scr sheet" id="log"><div class="col card"><div class="head"><h2>Records</h2><button data-go="title">Back</button></div><div class="nums" id="lgNums"></div><h3>Chains landed</h3><div id="lgCh"></div><h3>Combos landed</h3><div id="lgCo"></div><h3>Points per minute, last games</h3><div id="hist"></div><p id="hNote"></p></div></section>
@@ -139,6 +144,7 @@ ul{margin:0;padding-left:20px}li+li{margin-top:7px}
 <script src="js/school.js"></script>
 <script src="js/art.js"></script>
 <script src="js/models.js"></script>
+<script src="js/people.js"></script>
 <script src="js/voxel.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/game.js"></script>

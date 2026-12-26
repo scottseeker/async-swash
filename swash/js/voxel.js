@@ -27,12 +27,13 @@ const Vox = (() => {
   // ---- Voxels to triangles: only faces you can see, flat runs merged ----
   const FACE = [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]], hex = new Map();
   const rgb = s => { let v = hex.get(s); if (!v) { const q = s.replace('!', ''), n = parseInt(q.length === 4 ? q[1] + q[1] + q[2] + q[2] + q[3] + q[3] : q.slice(1), 16); hex.set(s, v = [n >> 16, n >> 8 & 255, n & 255, s.endsWith('!') ? 255 : 0]); } return v; };
+  const full = new Uint8Array(1 << 21), STEP = [1, 128, 16384]; // which cells are filled while a model is being built: far quicker to ask than the map
   function mesh(grid, scale = 1, shift = [0, 0, 0]) {
-    const m = grid.m, out = [], idx = [], KEY = (x, y, z) => x + 64 | y + 32 << 7 | z + 64 << 14, has = p => m.has(KEY(p[0], p[1], p[2])), soft = new Map();
-    const bend = p => { const id = KEY(p[0], p[1], p[2]); let v = soft.get(id); if (v) return v; const s = (a, b, c) => m.has(KEY(p[0] + a, p[1] + b, p[2] + c)) ? 1 : 0; v = [0, 0, 0]; for (let a = -1; a < 1; a++) for (let b = -1; b < 1; b++) for (let c = -1; c < 1; c++) if (s(a, b, c)) { v[0] -= a + .5; v[1] -= b + .5; v[2] -= c + .5; } const l = Math.hypot(...v) || 1; v = v.map(q => q / l); soft.set(id, v); return v; }; // which way the outline swells at a corner
+    const m = grid.m, out = [], idx = [], KEY = (x, y, z) => x + 64 | y + 32 << 7 | z + 64 << 14, soft = new Map(); for (const k of m.keys()) full[k] = 1;
+    const bend = p => { const id = KEY(p[0], p[1], p[2]); let v = soft.get(id); if (v) return v; v = [0, 0, 0]; for (let a = -1; a < 1; a++) for (let b = -1; b < 1; b++) for (let c = -1; c < 1; c++) if (full[id + a + b * 128 + c * 16384]) { v[0] -= a + .5; v[1] -= b + .5; v[2] -= c + .5; } const l = Math.hypot(...v) || 1; v = v.map(q => q / l); soft.set(id, v); return v; }; // which way the outline swells at a corner
     for (const [d, s] of FACE) {
-      const u = (d + 1) % 3, v = (d + 2) % 3, planes = new Map();
-      for (const [k, c] of m) { const p = [(k & 127) - 64, (k >> 7 & 127) - 32, (k >> 14) - 64], q = [...p]; q[d] += s; if (has(q)) continue; const at = (a, b) => { const r = [...q]; r[u] += a; r[v] += b; return has(r) ? 1 : 0; }, ao = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const A = at(a, 0), B = at(0, b); return A && B ? 0 : 3 - A - B - at(a, b); }); let pl = planes.get(p[d]); if (!pl) planes.set(p[d], pl = new Map()); pl.set(p[u] + 64 + (p[v] + 64) * 128, { c, ao, flat: ao[0] === ao[1] && ao[1] === ao[2] && ao[2] === ao[3], u: p[u], v: p[v] }); }
+      const u = (d + 1) % 3, v = (d + 2) % 3, planes = new Map(), U = STEP[u], V = STEP[v], out1 = s * STEP[d], ring = [[-U, -V], [U, -V], [U, V], [-U, V]];
+      for (const [k, c] of m) { const q = k + out1; if (full[q]) continue; const p = [(k & 127) - 64, (k >> 7 & 127) - 32, (k >> 14) - 64], ao = ring.map(([a, b]) => { const A = full[q + a], B = full[q + b]; return A && B ? 0 : 3 - A - B - full[q + a + b]; }); let pl = planes.get(p[d]); if (!pl) planes.set(p[d], pl = new Map()); pl.set(p[u] + 64 + (p[v] + 64) * 128, { c, ao, flat: ao[0] === ao[1] && ao[1] === ao[2] && ao[2] === ao[3], u: p[u], v: p[v] }); }
       for (const [w, pl] of planes) for (const key of [...pl.keys()].sort((a, b) => a - b)) {
         const f = pl.get(key); if (!f) continue; let W = 1, H = 1; const same = (a, b) => { const g = pl.get(a + 64 + (b + 64) * 128); return g && g.flat && g.c === f.c && g.ao[0] === f.ao[0]; };
         if (f.flat) { while (same(f.u + W, f.v)) W++; grow: for (;;) { for (let i = 0; i < W; i++) if (!same(f.u + i, f.v + H)) break grow; H++; } for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) pl.delete(f.u + i + 64 + (f.v + j + 64) * 128); } else pl.delete(key);
@@ -40,7 +41,7 @@ const Vox = (() => {
         const [A, B, C, D] = f.ao[0] + f.ao[2] >= f.ao[1] + f.ao[3] ? [0, 1, 2, 3] : [1, 2, 3, 0]; idx.push(...(s > 0 ? [A, B, C, A, C, D] : [A, C, B, A, D, C]).map(i => base + i));
       }
     }
-    const nV = out.length / 11, buf = new ArrayBuffer(nV * 44), F = new Float32Array(buf), U = new Uint8Array(buf); for (let i = 0; i < nV; i++) { for (let j = 0; j < 10; j++) F[i * 11 + j] = out[i * 11 + j]; U.set(out[i * 11 + 10], i * 44 + 40); } return { buf, idx: new Uint32Array(idx) };
+    for (const k of m.keys()) full[k] = 0; const nV = out.length / 11, buf = new ArrayBuffer(nV * 44), F = new Float32Array(buf), U = new Uint8Array(buf); for (let i = 0; i < nV; i++) { for (let j = 0; j < 10; j++) F[i * 11 + j] = out[i * 11 + j]; U.set(out[i * 11 + 10], i * 44 + 40); } return { buf, idx: new Uint32Array(idx) };
   }
 
   let gl, cv, loc = {}, ibuf, dpr = 1, vw = 0, vh = 0, ready = false, blocks = [], cube, figs = {}, poses = {}, colours, onlost;
@@ -72,24 +73,26 @@ const Vox = (() => {
   }
 
   // ---- Figures ----
-  const part = (id, name, build) => { const f = figs[id] ||= { m: Models.make(id) }; return f[name] ||= upload(mesh(build(f.m))); };
-  function pose(m, t, k, wide) { // every joint as a number, so moving between moods can be smoothed
-    const s = Math.sin, out = wide ? .1 : 0; if (m === 1) return { hop: Math.abs(s(t * 8.5)) * 1.7 * k, yaw: -.3 + s(t * 4.2) * .06, tip: -.06, hy: .16, hx: -.1, hz: .05, rx: -2.9 + s(t * 17) * .1, rz: -.62, lx: .5, lz: -.5 - out, bx: .06 };
+  const part = (id, name, build) => { const f = figs[id] ||= { m: Models.make(id) }; if (!f[name]) { const g = build(f.m); f[name] = upload(mesh(g, g.scale ?? f.m.scale ?? 1)); } return f[name]; };
+  function pose(m, t, k, who) { // every joint as a number, so moving between moods can be smoothed
+    const s = Math.sin, out = who.wide ? .1 : 0; if (who.hip && m < 2) return { ...pose(m, t, k, {}), ...(who.hold ? { rx: m ? -.35 + s(t * 8.5) * .12 : s(t * 2.1) * .04, rz: m ? -.12 : .04 } : {}), lx: 0, lz: s(t * 2.1) * .02 }; // that hand stays on the hip
+    if (m === 1) return { hop: Math.abs(s(t * 8.5)) * 1.7 * k, yaw: -.3 + s(t * 4.2) * .06, tip: -.06, hy: .16, hx: -.1, hz: .05, rx: -2.9 + s(t * 17) * .1, rz: -.62, lx: .5, lz: -.5 - out, bx: .06 };
     if (m === 2) return { hop: 0, yaw: .22 + s(t * 38) * .025, tip: .05, hy: -.2, hx: .1, hz: s(t * 30) * .03, rx: -.9, rz: -.1, lx: -.7, lz: .1, bx: -.08 };
     return { hop: s(t * 2.1) * .22, yaw: .3 + s(t * .8) * .1, tip: 0, hy: -.16 + s(t * .8 + 1) * .12, hx: s(t * 2.1 + .8) * .025, hz: s(t * 1.1) * .02, rx: s(t * 2.1) * .04, rz: .12 + out, lx: -s(t * 2.1) * .04, lz: -.12 - out, bx: s(t * 1.6) * .03 };
   }
   // box: where on screen, in CSS pixels. from/to: which heights of the figure fill it (0 feet, 48 crown)
   function figure(id, box, o = {}) {
-    const { mood = 0, t = 0, k = 1, spin = 0, from = -2, to = 56, key = id, pitch = -.07, rimc = '#ffffff', still, line = 1.6 } = o, f = figs[id] ||= { m: Models.make(id) }, want = pose(mood, t, k, f.m.wide), now = still ? want : poses[key] ||= { ...want }; if (!still) for (const j in want) now[j] += (want[j] - now[j]) * .28;
+    const { mood = 0, t = 0, k = 1, spin = 0, from = -2, to = 56, key = id, pitch = -.07, rimc = '#ffffff', still, line = 1.6 } = o, f = figs[id] ||= { m: Models.make(id) }, want = pose(mood, t, k, f.m), now = still ? want : poses[key] ||= { ...want }; if (!still) for (const j in want) now[j] += (want[j] - now[j]) * .28;
     const face = mood || (t % 4.1 < .12 ? 3 : 0), d = dpr, X = Math.round(box.x * d), Yy = Math.round((vh - box.y - box.h) * d), W = Math.round(box.w * d), H = Math.round(box.h * d); if (W < 2 || H < 2) return; gl.viewport(X, Yy, W, H); gl.enable(gl.SCISSOR_TEST); const cl = o.clip || box; gl.scissor(Math.round(cl.x * d), Math.round((vh - cl.y - cl.h) * d), Math.round(cl.w * d), Math.round(cl.h * d)); gl.clear(gl.DEPTH_BUFFER_BIT);
     const mid = (from + to) / 2, half = Math.max((to - from) / 2, (o.wide ?? 23) * H / W), dist = Math.max(75, half / Math.tan(.36)), n = dist - 40, F = dist + 60, g = dist / half, P = mul([g * H / W, 0, 0, 0, 0, g, 0, 0, 0, 0, (F + n) / (n - F), -1, 0, 0, 2 * F * n / (n - F), 0], chain(mv(0, 0, -dist), rx(pitch), mv(0, -mid, 0)));
-    gl.uniformMatrix4fv(loc.P, false, P); gl.uniform2f(loc.px, W, H); gl.uniform1f(loc.bias, .03); const R = rgb(rimc); gl.uniform4f(loc.rim, R[0] / 255, R[1] / 255, R[2] / 255, .62); for (const [i, ...v] of [[4, 0, 0, 0, 1], [5, 1, 1, 0, 0], [6, 0, 0, 0, 0], [7, 0, 0, 0, 0]]) gl.vertexAttrib4f(i, ...v);
-    const root = chain(mv(0, now.hop, 0), ry(now.yaw + spin), rx(now.tip)), sh = f.m.wide ? 12 : 8, list = [['body', root, m => m.body()], ['head' + face, mul(root, about(0, 26, -1, ry(now.hy), rx(now.hx), rz(now.hz))), m => m.head(face)], ['armR', mul(root, about(sh, 23, -1.5, rz(now.rz), rx(now.rx))), m => m.armR()], ['armL', mul(root, about(-sh, 23, -1.5, rz(now.lz), rx(now.lx))), m => m.armL()]]; if (f.m.back) list.push(['back', mul(root, about(0, 26, -4, rx(now.bx), rz(now.hz))), m => m.back()]);
+    gl.uniformMatrix4fv(loc.P, false, P); gl.uniform2f(loc.px, W, H); gl.uniform1f(loc.bias, .03); const R = rgb(rimc); gl.uniform4f(loc.rim, R[0] / 255, R[1] / 255, R[2] / 255, .62); for (const [i, ...v] of [[4, 0, 0, 0, 1], [5, 1, 1, 0, 0], [6, 0, o.dark ? .9 : 0, 0, 0], [7, 0, 0, 0, 0]]) gl.vertexAttrib4f(i, ...v);
+    const root = chain(mv(0, now.hop, 0), ry(now.yaw + spin), rx(now.tip)), [sh, sy] = f.m.sh || [f.m.wide ? 12 : 8, 23], nk = f.m.neck || 26, head = mul(root, about(0, nk, -1, ry(now.hy), rx(now.hx), rz(now.hz))), list = [['body', root, m => m.body()], ['head' + face, head, m => m.head(face)], ['armR', mul(root, about(sh, sy, -1.5, rz(now.rz), rx(now.rx))), m => m.armR()], ['armL', mul(root, about(-sh, sy, -1.5, rz(now.lz), rx(now.lx))), m => m.armL()]]; if (f.m.back) list.push(['back', mul(root, about(0, nk, -4, rx(now.bx), rz(now.hz))), m => m.back()]); if (f.m.tail) list.push(['tail', mul(head, about(0, nk + 8, -4, rx(now.bx * .8 - now.hop * .03), rz(-now.hz * 1.6))), m => m.tail()]); // long hair swings a little behind the head
     for (const pass of [0, 1]) { gl.uniform1f(loc.line, pass ? line * d : 0); gl.cullFace(pass ? gl.FRONT : gl.BACK); for (const [name, M, build] of list) { const q = part(id, name, build); gl.uniformMatrix4fv(loc.M, false, M); gl.bindVertexArray(q.vao); gl.drawElements(gl.TRIANGLES, q.n, gl.UNSIGNED_INT, 0); } } gl.disable(gl.SCISSOR_TEST);
   }
   function snap(c, x, y, w, h, id, o) { // draw a figure into an ordinary 2D canvas; do this before the main picture is drawn
     const k = Math.min(1, vw / w, vh / h), W = w * k, H = h * k; clear(); figure(id, { x: 0, y: 0, w: W, h: H }, o); c.drawImage(cv, 0, 0, Math.round(W * dpr), Math.round(H * dpr), x, y, w, h);
   }
   function snapPile(c, w, h, B, list) { if (w > vw || h > vh) return; clear(); pile(B, list); c.drawImage(cv, 0, 0, Math.round(w * dpr), Math.round(h * dpr), 0, 0, w, h); }
-  return { init, size, clear, pile, figure, snap, snapPile, at, mesh, get ok() { return ready && !gl.isContextLost(); }, warm(id) { if (!ready) return; const f = figs[id] ||= { m: Models.make(id) }; for (const [n, b] of [['body', m => m.body()], ['armR', m => m.armR()], ['armL', m => m.armL()], ...[0, 1, 2, 3].map(q => ['head' + q, m => m.head(q)]), ...(f.m.back ? [['back', m => m.back()]] : [])]) if (!f[n]) { part(id, n, b); return true; } return false; } };
+  return { init, size, clear, pile, figure, snap, snapPile, at, mesh, get ok() { return ready && !gl.isContextLost(); }, warm(id, still) { if (!ready) return; // builds one missing piece and says so; still: only what a resting figure needs
+    const f = figs[id] ||= { m: Models.make(id) }; for (const [n, b] of [['body', m => m.body()], ['armR', m => m.armR()], ['armL', m => m.armL()], ...(still ? [0] : [0, 1, 2, 3]).map(q => ['head' + q, m => m.head(q)]), ...['back', 'tail'].filter(n => f.m[n]).map(n => [n, m => m[n]()])]) if (!f[n]) { part(id, n, b); return true; } return false; } };
 })();
