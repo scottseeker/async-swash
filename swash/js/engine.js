@@ -119,10 +119,10 @@ const Engine = (() => {
       const c = g[yy][x]; if (!c || c.k < 0 || c.s === 'm') break;
       c.c = 1; if (c.s === 'i') { c.s = 'h'; c.t = T.hover; }
     }
-    // Tiles under a finger slide toward it (before gravity, so a quick drag can cross a gap)
+    // Tiles under a finger slide toward it (before gravity, so a quick drag can cross a gap). One that makes a line on the way stops there
     for (const h of S.holds) {
       const f = find(S, h.id);
-      if (f && f.x !== h.tx && f.c.s !== 's') swap(S, f.x, f.y, Math.sign(h.tx - f.x));
+      if (f && f.x !== h.tx && f.c.s !== 's' && !lined(S, f.x, f.y)) swap(S, f.x, f.y, Math.sign(h.tx - f.x));
     }
     // Gravity, bottom up
     for (let y = 1; y < TOP; y++) for (let x = 0; x < W; x++) {
@@ -162,13 +162,19 @@ const Engine = (() => {
     if (!S.still) tide(S, clearing, tall >= H);
   }
 
+  // The kind of a tile that is at rest and can be part of a line, or -1
+  const rest = (S, x, y) => {
+    const g = S.g, c = y > 0 && y <= H && g[y][x]; if (!c || c.k < 0 || c.s !== 'i') return -1;
+    if (y > 1) { const u = g[y - 1][x]; if (!u) return -1; const s = st(S, u); if (s === 'h' || s === 'f') return -1; }
+    return c.k;
+  };
+  const lined = (S, x, y) => {
+    const k = rest(S, x, y), n = (dx, dy) => { let i = 1; while (rest(S, x + dx * i, y + dy * i) === k) i++; return i - 1; };
+    return k >= 0 && (n(1, 0) + n(-1, 0) > 1 || n(0, 1) + n(0, -1) > 1);
+  };
+
   function match(S) {
-    const g = S.g, hit = new Set();
-    const mk = (x, y) => {
-      const c = g[y][x]; if (!c || c.k < 0 || c.s !== 'i') return -1;
-      if (y > 1) { const u = g[y - 1][x]; if (!u) return -1; const s = st(S, u); if (s === 'h' || s === 'f') return -1; }
-      return c.k;
-    };
+    const g = S.g, hit = new Set(), mk = (x, y) => rest(S, x, y);
     const run = (x, y, dx, dy, len) => {
       let k = -1, n = 0;
       for (let i = 0; i <= len; i++) {

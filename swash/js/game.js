@@ -96,7 +96,7 @@ const mid = x => L.bx + (x + .5) * L.C;
 cv.addEventListener('pointerdown', e => {
   Sound.wake(); if (scr !== 'play' || G.end || holds.length > 1) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch {}
   const px = e.clientX, py = e.clientY; if (px < L.bx - 14 || px > L.bx + L.C * W + 14 || py < L.by - 8 || py > L.by + L.C * H + 14) return;
-  let { x, y, f } = cellAt(clamp(px, L.bx + 1, L.bx + L.C * W - 1), py); const S = G.S, h = { pid: e.pointerId, id: 0, sx: px, sy: py, fx: px, fy: py, ax: 0, up: 0, given: 0, vx: x, lift: false }; y = clamp(y, 1, H);
+  let { x, y, f } = cellAt(clamp(px, L.bx + 1, L.bx + L.C * W - 1), py); const S = G.S, h = { pid: e.pointerId, id: 0, sx: px, sy: py, fx: px, fy: py, ax: 0, up: 0, given: 0, vx: x, lift: false, lo: 0, hi: W - 1 }; y = clamp(y, 1, H);
   let q = S.g[y][x]; if (!q && f > .5 && y > 1) q = S.g[y - 1][x]; if (!q && f < .3 && y < H) q = S.g[y + 1][x]; // forgive near misses
   if (q && q.k >= 0 && q.s !== 'm') { h.id = q.id; h.ax = px - mid(x); Sound.grab(); }
   holds.push(h);
@@ -114,9 +114,10 @@ function fingers() {
     if (h.lift) { const want = Math.max(0, (h.sy - h.fy) / L.C) * 1.15; if (want > h.given) { S.pull = Math.min(2, S.pull + want - h.given); h.given = want; } return !h.up; }
     if (!h.id) return !h.up;
     const f = E.find(S, h.id); if (!f || f.c.s === 'm') return false;
-    if (f.c.s === 'f' || f.c.c) { h.fell = true; h.vx = f.x; if (h.up) return false; return true; }
+    if (f.c.s === 'f' || f.c.c) { h.fell = true; h.vx = f.x; h.lo = 0; h.hi = W - 1; if (h.up) return false; return true; }
     if (h.fell && f.c.s === 'i') { h.fell = false; h.ax = h.fx - mid(f.x); } // it dropped: pick it up again from where it landed
-    const pos = clamp((h.fx - h.ax - L.bx) / L.C - .5, 0, W - 1), tx = Math.abs(pos - f.x) > .5 ? Math.round(pos) : f.x;
+    S.g[f.y].forEach((q, x) => { if (q && q.s === 'm') x < f.x ? h.lo = Math.max(h.lo, x + 1) : h.hi = Math.min(h.hi, x - 1); }); // a line in its way is a wall, and stays one until you let go, so nothing is pulled through the hole it leaves
+    const pos = clamp((h.fx - h.ax - L.bx) / L.C - .5, h.lo ? h.lo - .1 : 0, h.hi < W - 1 ? h.hi + .1 : W - 1), tx = Math.abs(pos - f.x) > .5 ? Math.round(pos) : f.x;
     const was = h.vx; h.vx += (clamp(pos, f.x - .5, f.x + .5) - h.vx) * .6; h.tilt = (h.tilt || 0) * .8 + (h.vx - was) * .9; if (tx !== f.x) { S.holds.push({ id: h.id, tx }); h.moved = true; }
     if (h.up && (tx === f.x || h.up++ > 14)) return false; return true;
   });

@@ -6,6 +6,12 @@ const run = S => { let n = 0; do { E.step(S); S.ev.length = 0; } while ((!E.sett
 const all = SCHOOL.flatMap(g => g.list);
 all.forEach((p, i) => { const S = E.create({ map: p.m, still: true, kinds: 6, moves: p.s.length }); run(S); for (const [x, y] of p.s) { E.swap(S, x, y, 1); run(S); } if (!E.empty(S) || S.best < p.link) { bad++; console.error(`Lesson ${i + 1} does not clear`); } });
 console.log(`${all.length - bad} of ${all.length} lessons clear`);
+// A tile dragged fast through a spot where it makes a line has to stop there: down a column, along a row, and from either side
+for (const [name, m, x, y, tx, stop] of [['column', ['105544', '231232', '231232'], 0, 3, 5, 2], ['column, from the right', ['445501', '232132', '232132'], 5, 3, 0, 3], ['row', ['105114', '232323'], 0, 2, 5, 2]]) {
+  const S = E.create({ map: m, still: true, kinds: 6 }), id = S.g[y][x].id; let at = x, far = x, hit = false;
+  for (let t = 0; t < 40; t++) { S.holds = hit ? [] : [{ id, tx }]; E.step(S); const f = E.find(S, id); at = f.x; far = tx > x ? Math.max(far, at) : Math.min(far, at); if (f.c.s === 'm') hit = true; }
+  if (!hit || far !== stop) { bad++; console.error(`A dragged tile went past its line (${name})`); }
+}
 for (let g = 0; g < 12; g++) {
   const S = E.create({ seed: 100 + g, rt: 200 });
   for (let t = 0; t < 12000 && !S.over; t++) {
