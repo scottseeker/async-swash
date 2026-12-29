@@ -26,12 +26,12 @@
   const kept = (box, k, v) => { try { const s = window[box]; if (v === undefined) return s.getItem('asynclabs:' + k); s.setItem('asynclabs:' + k, v); } catch { return null; } };
   const chinese = (() => { if (/^zh/i.test(document.documentElement.lang)) return true; try { return Object.keys(localStorage).some(k => /(tongue|lang)$/i.test(k) && /zh/.test(localStorage.getItem(k))); } catch { return false; } })();
   const WORDS = chinese ? {
-    go: '继续', slow: '运行有点慢。关掉其他标签页，接上电源，会流畅一些。', dial: '运行有点慢。可以在设置里调低画质。',
+    any: '按任意键继续', tap: '点按屏幕继续', go: '继续', slow: '运行有点慢。关掉其他标签页，接上电源，会流畅一些。', dial: '运行有点慢。可以在设置里调低画质。',
     none: t => ['这个浏览器运行不了 ' + t, '游戏需要 3D 图形（WebGL 2），这里没有或被关闭了。请在浏览器设置里打开硬件加速并重启浏览器，或换一个新的浏览器或设备。'],
     soft: t => [t + ' 在这里可能会很卡', '浏览器没有使用显卡来绘制 3D 画面。请在浏览器设置里打开硬件加速，然后重启浏览器。'],
     small: t => [t + ' 在这里可能会很卡', '这台设备的内存对 3D 游戏来说偏小。关掉其他标签页和应用会有帮助。'],
   } : {
-    go: 'Play anyway', slow: 'Running slowly. Closing other tabs and plugging in helps.', dial: 'Running slowly. You can turn the graphics down in Settings.',
+    any: 'Press any key to continue', tap: 'Tap to continue', go: 'Play anyway', slow: 'Running slowly. Closing other tabs and plugging in helps.', dial: 'Running slowly. You can turn the graphics down in Settings.',
     none: t => [t + ' can’t run in this browser', 'It needs 3D graphics (WebGL 2), which are missing or switched off here. Turn on hardware acceleration in the browser’s settings and restart it, or try a newer browser or another device.'],
     soft: t => [t + ' may run badly here', 'Your browser is drawing 3D without the graphics card. Turn on hardware acceleration in the browser’s settings, then restart it.'],
     small: t => [t + ' may run badly here', 'This device has little memory for a 3D game. Closing other tabs and apps helps.'],
@@ -127,13 +127,13 @@
     const deep = gain(out, 0); deep.gain.setValueAtTime(0, end); deep.gain.linearRampToValueAtTime(.16, end + .012); deep.gain.exponentialRampToValueAtTime(.0005, end + .75); const low = wave('sine', 110, end, .8, deep); low.frequency.exponentialRampToValueAtTime(55, end + .16);
     [[1174.66, 0], [1760, .07], [2217.46, .15]].forEach(([f, t], i) => strike(end + t, f, .032, i * 3 + 1, 2.6, .5)); return C.startRendering();
   }
-  // A browser says nothing before the visitor has touched the page, unless they came from a page of ours they had touched. So it may come in late, or not at all.
+  // A browser says nothing before the visitor has touched the page, unless they came from a page of ours they had touched. So it may come in late, or not at all: a press skips the film, it does not switch its sound on.
   let ac = null, song = null, sung = null, loud = null; const volume = (v => v === null ? 1 : Math.max(0, Math.min(1, +v || 0)))(kept('localStorage', 'volume'));
   let began = null; const sing = () => {
     const from = began?.(); if (!ac || !song || sung || left || from == null || ac.state !== 'running') return; const at = (performance.now() - from) / 1000 + (ac.outputLatency || 0); if (at < 0) return void setTimeout(sing, 50 - at * 1000);
     sung = ac.createBufferSource(); sung.buffer = song; loud = ac.createGain(); loud.gain.setValueAtTime(0, ac.currentTime); loud.gain.linearRampToValueAtTime(volume, ac.currentTime + (at > .5 ? .12 : .005)); sung.connect(loud).connect(ac.destination); sung.start(0, at);
   };
-  const mute = () => !!ac && ac.state !== 'running' && !sung, wake = () => { if (mute()) ac.resume().then(sing, () => {}); }, quiet = s => { if (!ac) return; const c = ac; ac = null; if (loud) loud.gain.setTargetAtTime(0, c.currentTime, s); setTimeout(() => c.close().catch(() => {}), s * 6000); };
+  const quiet = s => { if (!ac) return; const c = ac; ac = null; if (loud) loud.gain.setTargetAtTime(0, c.currentTime, s); setTimeout(() => c.close().catch(() => {}), s * 6000); };
   /** from: says when the film began, on the page's clock, or null while it has not. */
   function tune(from) { began = from; const A = window.AudioContext, O = window.OfflineAudioContext; if (!A || !O || !volume) return; try { ac = new A(); ac.onstatechange = sing; score(O).then(b => { song = b; sing(); }, () => {}); } catch { ac = null; } }
 
@@ -149,34 +149,39 @@
     const [head, text] = WORDS[trouble](title()), why = trouble; panel = el(root, 'div', FONT + `position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);box-sizing:border-box;width:min(30rem,88vw);max-height:92vh;overflow:auto;color:#b6c4d6;font-size:14px`); panel.setAttribute('role', 'alertdialog'); panel.setAttribute('aria-label', head);
     el(panel, 'h1', `margin:0 0 .7em;font-size:21px;line-height:1.3;font-weight:700;color:${WHITE}`).textContent = head; el(panel, 'p', 'margin:0 0 1.6em').textContent = text;
     const b = el(panel, 'button', FONT + `all:unset;${FONT}box-sizing:border-box;padding:.7em 1.3em;border:2px solid ${CYAN};color:${WHITE};font-size:14px;font-weight:700;cursor:pointer`); b.textContent = WORDS.go; b.onfocus = () => { b.style.background = '#0a3d4c'; }; b.onblur = () => { b.style.background = 'none'; };
-    b.onclick = () => { if (why !== 'none') kept('localStorage', 'told', why); panel.remove(); panel = null; trouble = ''; box.style.visibility = ''; go(true); }; box.style.visibility = 'hidden'; panel.press = () => b.click(); b.focus({ preventScroll: true });
+    b.onclick = () => { if (why !== 'none') kept('localStorage', 'told', why); panel.remove(); panel = null; trouble = ''; box.style.visibility = ''; go(true); }; box.style.visibility = ask.style.visibility = 'hidden'; panel.press = () => b.click(); b.focus({ preventScroll: true });
   }
 
   // ---- coming and going ----
-  let up = false, done = false, left = false, hurry = false, fade = null, tell, seen; const over = new Promise(r => { tell = r; }), there = new Promise(r => { seen = r; }), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, before = kept('localStorage', 'seen'), brief = kept('sessionStorage', 'brief');
+  let up = false, done = false, left = false, hurry = false, fade = null, tell, seen; const over = new Promise(r => { tell = r; }), there = new Promise(r => { seen = r; }), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, brief = kept('sessionStorage', 'brief');
   const soon = f => { let n = 0; const once = () => { if (!n) { n = 1; f(); } }; requestAnimationFrame(() => requestAnimationFrame(once)); setTimeout(once, 400); };
   const jobs = []; let going = false; const begin = () => { going = true; for (const f of jobs.splice(0)) setTimeout(f); };
   const fades = (delay, duration) => { fade?.cancel(); fade = host.animate([{ opacity: 1 }, { opacity: 0 }], { delay, duration, easing: 'cubic-bezier(.45,0,.55,1)', fill: 'both' }); };
   /** The name is whole and the glow has sunk. The rest of the three seconds is counted, the fade and the loading screen are laid out, and then the game may have the machine. */
-  const stands = quick => { if (up) return; up = true; const at = quick ? 1e6 : STANDS + EMBER; if (quick) quiet(.08); if (quick || calm) for (const a of all) if (a.currentTime < at) a.currentTime = at; soon(() => { const t = performance.now(); look(); const rest = Math.max(0, (quick ? 300 : HOLD - EMBER + 130) - performance.now() + t); if (!trouble && !quick) fades(rest, FADE); wait.go(); setTimeout(() => { done = true; go(quick); }, rest); soon(begin); }); };
-  const go = quick => { if (left || !done || panel) return; if (trouble) return warn(); leave(quick || hurry); };
-  /** Slowly, over the menu, or over the loading screen if there is no menu yet. By now the game has the keys and the pointer, and whoever uses them has seen enough. */
-  function leave(quick) {
-    left = true; for (const k of KEYS) removeEventListener(k, hush, true); host.style.pointerEvents = 'none'; host.style.touchAction = 'auto'; if (quick || !fade) fades(0, quick ? 450 : FADE);
-    const press = () => { quiet(.12); fade.updatePlaybackRate(6); }; if (quick) quiet(.12); for (const k of ['keydown', 'pointerdown']) addEventListener(k, press, true);
-    const end = () => { if (!host.isConnected) return; for (const k of ['keydown', 'pointerdown']) removeEventListener(k, press, true); host.remove(); quiet(.3); tell(); }; fade.finished.then(end, end); setTimeout(end, FADE + 3000);
+  const stands = quick => { if (up) return; up = true; const at = quick ? 1e6 : STANDS + EMBER; if (quick) quiet(.08); if (quick || calm) for (const a of all) if (a.currentTime < at) a.currentTime = at; soon(() => { const t = performance.now(); look(); const rest = Math.max(0, (quick ? 300 : HOLD - EMBER + 130) - performance.now() + t); if (!trouble) fades(rest, quick ? 450 : FADE); wait.go(); setTimeout(() => { done = true; go(quick, true); }, rest); soon(begin); }); };
+  const go = (quick, laid) => { if (left || !done || panel) return; look(); if (trouble) return warn(); leave(quick || hurry, laid); };
+  // Said from the start, and gone with the film.
+  const ask = el(root, 'div', FONT + 'position:absolute;left:0;right:0;bottom:max(7vh,calc(env(safe-area-inset-bottom) + 20px));text-align:center;font-size:15px;color:#9fb3c8;opacity:0'); ask.textContent = matchMedia('(hover: none) and (pointer: coarse)').matches ? WORDS.tap : WORDS.any;
+  ask.animate([{ opacity: 0 }, { opacity: 1 }], { delay: 500, duration: 700, fill: 'forwards' }); if (!calm) ask.animate([{ opacity: 1 }, { opacity: .5 }], { delay: 1600, duration: 1300, easing: 'ease-in-out', direction: 'alternate', iterations: 1e4 });
+  /** Slowly, over the menu, or over the loading screen if there is no menu yet. Halfway, when the menu is plain to see, the game gets the keys and the pointer. A press before or after that ends the fade. */
+  let freed = false, press = null; const free = () => { if (freed) return; freed = true; for (const k of KEYS) removeEventListener(k, hush, true); host.style.pointerEvents = 'none'; host.style.touchAction = 'auto'; for (const k of ['keydown', 'pointerdown']) addEventListener(k, press, true); };
+  function leave(quick, laid) {
+    left = true; if (!laid && quick || !fade) fades(0, quick ? 450 : FADE); press = () => { quiet(.12); fade.updatePlaybackRate(6); }; if (quick) { quiet(.12); free(); } else setTimeout(free, FADE / 2);
+    const end = () => { if (!host.isConnected) return; free(); for (const k of ['keydown', 'pointerdown']) removeEventListener(k, press, true); host.remove(); quiet(.3); tell(); }; fade.finished.then(end, end); setTimeout(end, FADE + 3000);
   }
-  // The first time on a device it plays to the end. After that any key, click or button cuts it short, and goes no further than this: nobody starts a new game with it.
-  // Unless the browser was keeping it silent: then the first press is what gives it its sound.
-  let pressed = false; const enough = () => { const first = !pressed && mute(); pressed = true; if (!before || hurry || first) return; hurry = true; if (up) { done = true; go(true); } else stands(true); };
+  // Any key, click, tap or button, from the first moment: on to the loading screen, or straight to the menu if that is there. It goes no further than this: nobody starts a new game with it.
+  const enough = () => { ask.style.visibility = 'hidden'; if (left) { press(); setTimeout(free, 250); return; } if (hurry) return; hurry = true; if (up) { done = true; go(true); } else stands(true); };
   const KEYS = ['keydown', 'keyup', 'keypress', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend', 'wheel', 'contextmenu'];
   function hush(e) {
-    if (/^(key|pointer|touch|click|mouse)/.test(e.type)) setTimeout(wake); // after enough() has seen whether there was sound; still counts as the visitor's doing
     const ours = e.composedPath().includes(host); if (/^key/.test(e.type) && (e.metaKey || e.ctrlKey || e.altKey || /^F\d+$/.test(e.key))) return; if (panel && ours && !/^key/.test(e.type)) return; e.stopImmediatePropagation(); if (e.cancelable && !/^(touch|wheel)/.test(e.type)) e.preventDefault();
     if (e.type === 'keydown' && !e.repeat && !/^(Shift|Tab|CapsLock)$/.test(e.key)) { if (panel) { if (/^(Enter| |Escape)$/.test(e.key)) panel.press(); } else enough(); } else if (e.type === 'pointerdown' && !panel) enough();
   }
   for (const k of KEYS) addEventListener(k, hush, { capture: true, passive: false });
-  let held = true; (function pads() { if (left) return; let on = false; try { for (const p of navigator.getGamepads()) on ||= !!p?.buttons.some(b => b.pressed); } catch { return; } if (on && !held) { if (panel) panel.press(); else enough(); } held = on; requestAnimationFrame(pads); })();
+  /** A controller has no events to hold back. The game sees none until the film is over and the button that ended it has been let go. */
+  function pads() {
+    let real; try { real = navigator.getGamepads.bind(navigator); real(); navigator.getGamepads = () => []; } catch { return; } let held = true, since = 0;
+    (function look() { let on = false; for (const p of real()) on ||= !!p?.buttons.some(b => b.pressed); if (freed && (!on || (since ||= performance.now()) < performance.now() - 2000)) { delete navigator.getGamepads; return; } if (on && !held && !freed) { if (panel) panel.press(); else enough(); } held = on; requestAnimationFrame(look); })();
+  }
 
   /** Once the game is on the screen: if it really crawls for a quarter of a minute, say so, once ever. */
   function watch() {
@@ -212,7 +217,7 @@
   Promise.all([over, there]).then(watch);
   if (brief) { try { sessionStorage.removeItem('asynclabs:brief'); } catch { /* nothing kept here */ } left = true; for (const k of KEYS) removeEventListener(k, hush, true); tell(); const load = () => soon(() => { wait.go(); soon(begin); }); if (document.readyState === 'loading') addEventListener('DOMContentLoaded', load); else load(); return; }
 
-  document.documentElement.append(host); fit(); const eye = new ResizeObserver(fit); eye.observe(host); addEventListener('resize', fit); over.then(() => { eye.disconnect(); removeEventListener('resize', fit); }); kept('localStorage', 'seen', 1);
+  document.documentElement.append(host); fit(); pads(); const eye = new ResizeObserver(fit); eye.observe(host); addEventListener('resize', fit); over.then(() => { eye.disconnect(); removeEventListener('resize', fit); });
   // Counted by the film itself, not by a clock: it starts when the browser first draws it, which on a phone can be a while after this line.
   if (calm) { stands(); const t = performance.now() - STANDS; tune(() => t); word.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600 }); } else {
     const beat = word.animate([{ opacity: 1 }, { opacity: 1 }], { duration: STANDS + EMBER }); all.push(beat); beat.onfinish = () => stands(); tune(() => beat.startTime); beat.ready.then(sing, () => {});
