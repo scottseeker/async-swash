@@ -112,7 +112,7 @@ const Sound = (() => {
     wake, say(id, what, n) { const t = ok('say ' + what, .12); if (t && SIG[id]) DO[what](id, t, n); },
     theme(id) { if (now !== THEME[id]) { now = THEME[id]; pos = 0; if (ac) next = ac.currentTime + .12; } if (ac) wake(); },
     hush() { clearInterval(timer); timer = 0; }, unhush() { if (ac) wake(); }, rush(v) { rush = v; },
-    set(k, v) { on[k] = v; if (ac) (k === 'fx' ? fx : mus).gain.setTargetAtTime(v ? (k === 'fx' ? FX : MUS) : 0, ac.currentTime, .03); },
+    set(k, v) { on[k] = v; if (k === 'mus') globalThis.asyncLabs?.volume(+v); /* the film before the game */ if (ac) (k === 'fx' ? fx : mus).gain.setTargetAtTime(v ? (k === 'fx' ? FX : MUS) : 0, ac.currentTime, .03); },
     tap() { const t = ok('tap', .02); if (t) { tone(fx, 660, t, .06, 'square', .2, 990); hiss(fx, t, .04, 3000, 1, .4); } },
     grab() { const t = ok('grab', .03); if (t) { tone(fx, 360, t, .07, 'triangle', .6, 620); hiss(fx, t, .035, 4200, 1.5, .4); } },
     swap() { const t = ok('swap', .03); if (t) { hiss(fx, t, .09, 1400, 1.4, 1.1, 'bandpass', 3800); tone(fx, 520, t + .015, .08, 'triangle', .5, 290); } },
