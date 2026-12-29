@@ -397,7 +397,7 @@ const hot = window.claude?.hot;
 hot?.snapshot?.(() => G && !G.end && ['play', 'paused'].includes(scr) ? { v: 2, who: save.who, mode: G.mode, opt: G.opt, t: G.t, wait: G.wait, S: G.S, path: G.path || [], undo: G.undo || [], chain: G.chain, combo: G.combo, lv: G.lv } : {});
 function boot(d) {
   show('title'); if (d?.v === 2) try { save.who = d.who; start(d.mode, d.opt); Object.assign(G, { t: d.t, wait: d.wait, S: d.S, chain: d.chain, combo: d.combo, lv: d.lv, path: d.path, undo: d.undo }); pause(); } catch { show('title'); }
-  requestAnimationFrame(t => { last = t; frame(t); }); document.fonts?.load(`40px "Dela Gothic One"`).then(() => layout()).catch(() => {});
+  requestAnimationFrame(t => { last = t; frame(t); window.asyncLabs?.ready(); }); document.fonts?.load(`40px "Dela Gothic One"`).then(() => layout()).catch(() => {});
 }
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 if (location.protocol === 'file:' || ['localhost', '127.0.0.1'].includes(location.hostname)) window.__swash = { get G() { return G; }, get L() { return L; }, get scr() { return scr; }, start, show, save, finish, tick, eyes() { cutin = 34; } };
