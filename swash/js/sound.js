@@ -109,7 +109,7 @@ const Sound = (() => {
   const ok = (k, gap) => { if (!ac || !on.fx || ac.state !== 'running') return 0; const t = ac.currentTime; if (last[k] && t - last[k] < gap) return 0; last[k] = t; return t + .001; };
 
   return {
-    wake, say(id, what, n) { const t = ok('say ' + what, .12); if (t && SIG[id]) DO[what](id, t, n); },
+    calls: CALL, wake, say(id, what, n) { const t = ok('say ' + what, .12); if (t && SIG[id]) DO[what](id, t, n); },
     theme(id) { if (now !== THEME[id]) { now = THEME[id]; pos = 0; if (ac) next = ac.currentTime + .12; } if (ac) wake(); },
     hush() { clearInterval(timer); timer = 0; }, unhush() { if (ac) wake(); }, rush(v) { rush = v; },
     set(k, v) { on[k] = v; if (k === 'mus') globalThis.asyncLabs?.volume(+v); /* the film before the game */ if (ac) (k === 'fx' ? fx : mus).gain.setTargetAtTime(v ? (k === 'fx' ? FX : MUS) : 0, ac.currentTime, .03); },

@@ -1,13 +1,13 @@
 'use strict';
 // Voxel models: a grid to build in, and the six blocks. x is right, y is up, z is towards you. A colour ending in ! glows.
-// A figure is {scale, sh: [x, y] of the shoulders, neck, body, head(mood), armL, armR, back?, tail?}, about 48 tall once scaled. mood: 0 cool, 1 fired up, 2 rattled, 3 blink.
+// A figure is {scale, body (with .legs), armL, armR, handL(kind), handR(kind), head, tail?, x1? x2? (pieces that move by themselves), prop?, arm and legs: where the joints are, face: how it is painted}, about 48 tall once scaled. See rig.js.
 const Models = (() => {
   const INK = '#1d1238', CREAM = '#fff8e8';
   class Grid {
-    constructor(m) { this.m = new Map(m); }
+    constructor(m, up = 0) { this.m = new Map(m); this.up = up; } // up: for what reaches far below the ground, a sword held by its hilt; it is built that much higher
     copy() { return new Grid(this.m); }
     static key(x, y, z) { return x + 64 | y + 32 << 7 | z + 64 << 14; }
-    set(x, y, z, c) { const k = Grid.key(Math.round(x), Math.round(y), Math.round(z)); c ? this.m.set(k, c) : this.m.delete(k); return this; }
+    set(x, y, z, c) { const k = Grid.key(Math.round(x), Math.round(y) + this.up, Math.round(z)); c ? this.m.set(k, c) : this.m.delete(k); return this; }
     get(x, y, z) { return this.m.get(Grid.key(x, y, z)); }
     box(x0, y0, z0, x1, y1, z1, c) { for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) this.set(x, y, z, typeof c === 'function' ? c(x, y, z) : c); return this; }
     two(x0, y0, z0, x1, y1, z1, c) { return this.box(x0, y0, z0, x1, y1, z1, c).box(-1 - x1, y0, z0, -1 - x0, y1, z1, typeof c === 'function' ? (x, y, z) => c(-1 - x, y, z) : c); } // the same on both sides
@@ -16,6 +16,7 @@ const Models = (() => {
     twin(a, b, r0, r1, c) { return this.spike(a, b, r0, r1, c).spike([-1 - a[0], a[1], a[2]], [-1 - b[0], b[1], b[2]], r0, r1, c); }
     front(x, y) { for (let z = 40; z > -40; z--) if (this.get(x, y, z)) return z; return null; }
     stamp(rows, x, y, pal, flip, lift = 0) { rows.forEach((r, j) => [...r].forEach((ch, i) => { const c = pal[ch]; if (!c) return; const X = flip ? -1 - (x + i) : x + i, z = this.front(X, y - j); if (z !== null) this.set(X, y - j, z + lift, c); })); return this; } // paint pixels onto whatever is frontmost
+    mark() { this.face = new Int8Array(1024).fill(-99); for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) this.face[x + y * 32] = this.front(x - 16, y + 40) ?? -99; return this; } // what is in front now is what a face is painted on, whatever hair comes over it later
     paint(f) { for (const [k, c] of this.m) { const n = f((k & 127) - 64, (k >> 7 & 127) - 32, (k >> 14) - 64, c); if (n) this.m.set(k, n); } return this; }
   }
   const G = () => new Grid();
